@@ -17,6 +17,8 @@ INTRODUCTION				*Vital.Vim.Buffer.Group-introduction*
 
 *Vital.Vim.Buffer.Group* is a library for grouping buffers.
 It is used to close all related buffers at the same time.
+Recent Vim does not allow to close windows while another window is being closed
+so the related buffers are closed right after that.
 
 
 =============================================================================

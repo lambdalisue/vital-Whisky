@@ -13,6 +13,11 @@ Describe System.Job
       return [p, s] + a:000
     endfunction
 
+    " Python reports the cwd with backslashes on Windows even if Vim uses slashes
+    function! NativePath(path) abort closure
+      return has('win32') ? Path.winpath(a:path) : a:path
+    endfunction
+
     function! OnStderr(data) abort dict
       call map(a:data, { -> v:val[-1:] ==# "\r" ? v:val[:-2] : v:val })
       call map(a:data, { -> substitute(v:val, ''^\s\+\|\s\+$'', '''', ''g'') })
@@ -80,7 +85,7 @@ Describe System.Job
                 \ 'on_stdout': funcref('OnReceiveText', [rs]),
                 \}))
           Assert Equals(job.wait(TIMEOUT), 0)
-          Assert Equals(rs, [sandbox.path('bar'), ''])
+          Assert Equals(rs, [NativePath(sandbox.path('bar')), ''])
         End
 
         It starts a job in a given cwd
@@ -92,7 +97,7 @@ Describe System.Job
                 \ 'on_stdout': funcref('OnReceiveText', [rs]),
                 \}))
           Assert Equals(job.wait(TIMEOUT), 0)
-          Assert Equals(rs, [sandbox.path('foo'), ''])
+          Assert Equals(rs, [NativePath(sandbox.path('foo')), ''])
         End
       End
     endif

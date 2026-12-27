@@ -15,6 +15,11 @@ Describe Async.Promise.Process
       let s = Path.join(root, a:script)
       return [p, s] + a:000
     endfunction
+
+    " Python reports the cwd with backslashes on Windows even if Vim uses slashes
+    function! NativePath(path) abort closure
+      return has('win32') ? Path.winpath(a:path) : a:path
+    endfunction
   End
 
   Before
@@ -214,7 +219,7 @@ Describe Async.Promise.Process
           let [r, e] = Promise.wait(p, TIMEOUT)
           Assert Equals(e, v:null)
           Assert Equals(Dict.omit(r, ['args']), {
-                \ 'stdout': [sandbox.path('bar'), ''],
+                \ 'stdout': [NativePath(sandbox.path('bar')), ''],
                 \ 'stderr': [''],
                 \ 'exitval': 0,
                 \})
@@ -229,7 +234,7 @@ Describe Async.Promise.Process
           let [r, e] = Promise.wait(p, TIMEOUT)
           Assert Equals(e, v:null)
           Assert Equals(Dict.omit(r, ['args']), {
-                \ 'stdout': [sandbox.path('foo'), ''],
+                \ 'stdout': [NativePath(sandbox.path('foo')), ''],
                 \ 'stderr': [''],
                 \ 'exitval': 0,
                 \})

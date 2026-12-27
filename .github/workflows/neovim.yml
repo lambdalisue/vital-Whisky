@@ -11,26 +11,27 @@ on:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os:
-          - macos-11
-          - windows-2022
-          - ubuntu-20.04
+          - macos-latest
+          - windows-latest
+          - ubuntu-latest
         version:
           - head
           - stable
           - v0.4.3
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
       - name: Install Neovim
-        uses: thinca/action-setup-vim@v1
+        uses: thinca/action-setup-vim@v3
         id: vim
         with:
           vim_type: Neovim
           vim_version: ${{ matrix.version }}
       - name: Download test runner
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
           repository: thinca/vim-themis
           path: vim-themis
