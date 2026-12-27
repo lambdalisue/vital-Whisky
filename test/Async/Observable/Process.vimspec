@@ -17,6 +17,11 @@ Describe Async.Observable.Process
       return [p, s] + a:000
     endfunction
 
+    " Python reports the cwd with backslashes on Windows even if Vim uses slashes
+    function! NativePath(path) abort closure
+      return has('win32') ? Path.winpath(a:path) : a:path
+    endfunction
+
     function! BufferObserver() abort
       let b = { 'results': [] }
       return extend(b, {
@@ -635,7 +640,7 @@ Describe Async.Observable.Process
           let s = p.subscribe(b)
           Assert False(Observable.wait(s, TIMEOUT))
           Assert Equals(b.results[1:], [
-                \ printf('n:%s', { 'stdout': [sandbox.path('bar'), ''] }),
+                \ printf('n:%s', { 'stdout': [NativePath(sandbox.path('bar')), ''] }),
                 \ 'c',
                 \])
         End
@@ -653,7 +658,7 @@ Describe Async.Observable.Process
           let s = p.subscribe(b)
           Assert False(Observable.wait(s, TIMEOUT))
           Assert Equals(b.results[1:], [
-                \ printf('n:%s', { 'stdout': [sandbox.path('foo'), ''] }),
+                \ printf('n:%s', { 'stdout': [NativePath(sandbox.path('foo')), ''] }),
                 \ 'c',
                 \])
         End
