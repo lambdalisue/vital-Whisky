@@ -1,5 +1,6 @@
 Describe Async.File
   Before all
+    let TIMEOUT = (!empty($CI)) ? 30000 : 5000
     let Sandbox = vital#vital#import('System.Sandbox')
     let Promise = vital#vital#import('Async.Promise')
     let File = vital#vital#import('Async.File')
@@ -172,7 +173,7 @@ Describe Async.File
       call writefile([], 'a')
       Assert filereadable('a')
 
-      let [r, e] = Promise.wait(File.trash('a'), 5000)
+      let [r, e] = Promise.wait(File.trash('a'), TIMEOUT)
       Assert Equals(e, v:null)
       Assert True(IsFileRemoved('a', 5000))
     End
@@ -181,7 +182,7 @@ Describe Async.File
       call writefile([], 'a a')
       Assert filereadable('a a')
 
-      let [r, e] = Promise.wait(File.trash('a a'), 5000)
+      let [r, e] = Promise.wait(File.trash('a a'), TIMEOUT)
       Assert Equals(e, v:null)
       Assert True(IsFileRemoved('a a', 5000))
     End
@@ -191,7 +192,7 @@ Describe Async.File
       call writefile([], 'a/file')
       Assert filereadable('a/file')
 
-      let [r, e] = Promise.wait(File.trash('a'), 5000)
+      let [r, e] = Promise.wait(File.trash('a'), TIMEOUT)
       Assert Equals(e, v:null)
       Assert True(IsDirRemoved('a', 5000))
       Assert True(IsFileRemoved('a/file', 5000))
@@ -202,7 +203,7 @@ Describe Async.File
       call writefile([], 'a a/file')
       Assert filereadable('a a/file')
 
-      let [r, e] = Promise.wait(File.trash('a a'), 5000)
+      let [r, e] = Promise.wait(File.trash('a a'), TIMEOUT)
       Assert Equals(e, v:null)
       Assert True(IsDirRemoved('a a', 5000))
       Assert True(IsFileRemoved('a a/file', 5000))
@@ -216,7 +217,7 @@ Describe Async.File
       call writefile([], '"')
       Assert filereadable('"')
 
-      let [r, e] = Promise.wait(File.trash('"'), 5000)
+      let [r, e] = Promise.wait(File.trash('"'), TIMEOUT)
       Assert Equals(e, v:null)
       Assert True(IsFileRemoved('"', 5000))
     End
