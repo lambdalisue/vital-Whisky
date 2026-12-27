@@ -11,35 +11,32 @@ on:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os:
-          - macos-11
-          - windows-2022
-          # NOTE:
-          # Use 'ubuntu-18.04' for now because using 'ubuntu-20.04' cause the following error
-          #
-          #   ERROR: helper/deps: Failed fetching deps: git clone --quiet --depth 1  'https://github.com/vim-jp/vital.vim' 'test/.deps/vital.vim'
-          #   /usr/lib/git-core/git-remote-https: /tmp/.mount_vim6vy1Wm/usr/lib/x86_64-linux-gnu/libcrypt.so.1: version `XCRYPT_2.0' not found (required by /lib/x86_64-linux-gnu/libkrb5.so.26)
-          #   /usr/lib/git-core/git-remote-https: /tmp/.mount_vim6vy1Wm/usr/lib/x86_64-linux-gnu/libcrypt.so.1: version `XCRYPT_2.0' not found (required by /lib/x86_64-linux-gnu/libroken.so.18)
-          #   Error: Process completed with exit code 1.
-          #
-          # Somehow, this doesn't occured for Neovim.
-          - ubuntu-18.04
+          - macos-latest
+          - windows-latest
+          - ubuntu-latest
         version:
           - head
           - v8.2.0235
           - v8.1.2424
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
       - name: Install Vim
-        uses: thinca/action-setup-vim@v1
+        uses: thinca/action-setup-vim@v3
         id: vim
+        env:
+          # The source of Vim 8 does not compile as C23, the default of recent compilers.
+          CFLAGS: -g -O2 -std=gnu17 -Wno-implicit-int -Wno-implicit-function-declaration
         with:
           vim_type: Vim
           vim_version: ${{ matrix.version }}
+          # The AppImage of Vim 8 makes git load incompatible libraries on Linux.
+          download: ${{ runner.os == 'Linux' && 'never' || 'available' }}
       - name: Download test runner
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
           repository: thinca/vim-themis
           path: vim-themis
