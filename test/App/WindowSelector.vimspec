@@ -1,0 +1,66 @@
+Describe App.WindowSelector
+  After all
+    silent %bwipeout!
+  End
+
+  Before
+    let WindowSelector = vital#vital#import('App.WindowSelector')
+    silent tabnew | silent tabonly | silent only
+    silent %bwipeout!
+  End
+
+  Describe .select({ws}[, {options}])
+    Context 10 or more windows are open
+      Before
+        for _ in range(11)
+          vsplit
+          wincmd =
+        endfor
+        for winnr in range(1, 12)
+          call setwinvar(winnr, '&statusline', 'original ' . winnr)
+        endfor
+
+        " Record the statuslines which are shown while waiting for the input
+        let g:vital_test_statuslines = []
+        augroup vital_test_window_selector
+          autocmd!
+          autocmd CmdlineEnter @ let g:vital_test_statuslines = map(
+                \ range(1, winnr('$')),
+                \ { _, v -> getwinvar(v, '&statusline') },
+                \)
+        augroup END
+      End
+
+      After
+        augroup vital_test_window_selector
+          autocmd!
+        augroup END
+        unlet! g:vital_test_statuslines
+      End
+
+      It shows the labels in the order of {ws}
+        call feedkeys('a', 't')
+        call WindowSelector.select(range(1, 12))
+        let labels = map(
+              \ copy(g:vital_test_statuslines),
+              \ { _, v -> matchstr(v, '#   \zs\w\+\ze   %#') },
+              \)
+        Assert Equals(labels, split('abcdefghijkl', '\zs'))
+      End
+
+      It focuses the window which shows the typed label
+        call feedkeys('j', 't')
+        call WindowSelector.select(range(1, 12))
+        Assert Equals(winnr(), 10)
+        Assert Match(g:vital_test_statuslines[winnr() - 1], '#   j   %#')
+      End
+
+      It restores the original statuslines
+        call feedkeys('a', 't')
+        call WindowSelector.select(range(1, 12))
+        let statuslines = map(range(1, 12), { _, v -> getwinvar(v, '&statusline') })
+        Assert Equals(statuslines, map(range(1, 12), { _, v -> 'original ' . v }))
+      End
+    End
+  End
+End
