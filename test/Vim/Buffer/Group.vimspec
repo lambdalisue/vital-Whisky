@@ -5,6 +5,7 @@ Describe Vim.Buffer.Group
 
   Before
     let Group = vital#vital#import('Vim.Buffer.Group')
+    silent tabnew | silent tabonly | silent only
     silent %bwipeout!
   End
 
@@ -35,7 +36,135 @@ Describe Vim.Buffer.Group
         call group.add({'keep': 1})
         Assert Equals(winnr('$'), 5 + 1)
         close
+        " Recent Vim closes the members after the :close command
+        call WaitTabWindows(1, 1 + 1, 1000)
         Assert Equals(winnr('$'), 1 + 1)
+        Assert Equals(bufname(winbufnr(1)), 'foo2')
+      End
+
+      It closes the members even if tabpage has changed right after the close
+        new foo1
+        call group.add()
+        new foo2
+        call group.add({'keep': 1})
+        new foo3
+        call group.add()
+        Assert Equals(winnr('$'), 3 + 1)
+        close | tabnew
+        let winid = win_getid()
+        call WaitTabWindows(1, 1 + 1, 1000)
+        Assert Equals(tabpagewinnr(1, '$'), 1 + 1)
+        Assert Equals(win_getid(), winid, 'focus should not be changed.')
+      End
+
+      It closes the members when a member has closed with :silent!
+        new foo1
+        call group.add()
+        new foo2
+        call group.add({'keep': 1})
+        new foo3
+        call group.add()
+        silent! close
+        call WaitTabWindows(1, 1 + 1, 1000)
+        Assert Equals(winnr('$'), 1 + 1)
+        Assert Equals(bufname(winbufnr(1)), 'foo2')
+      End
+
+      It calls 'on_close_fail' once for the last window
+        let ns = { 'count': 0 }
+        function! ns.on_close_fail(winnr, member) abort closure
+          let ns.count += 1
+        endfunction
+        let group = Group.new({ 'on_close_fail': ns.on_close_fail })
+        edit foo1
+        call group.add()
+        new foo2
+        call group.add()
+        new foo3
+        call group.add()
+        close
+        " Older Vim has already closed the members here
+        if winnr('$') > 1
+          close
+        endif
+        call WaitTabWindows(1, 1, 1000)
+        sleep 50m
+        Assert Equals(winnr('$'), 1)
+        Assert Equals(ns.count, 1)
+      End
+
+      It calls 'on_close_fail' when the only other member is the last window
+        let ns = { 'count': 0 }
+        function! ns.on_close_fail(winnr, member) abort closure
+          let ns.count += 1
+        endfunction
+        let group = Group.new({ 'on_close_fail': ns.on_close_fail })
+        edit foo1
+        call group.add()
+        new foo2
+        call group.add()
+        close
+        sleep 50m
+        Assert Equals(winnr('$'), 1)
+        Assert Equals(ns.count, 1)
+      End
+
+      It keeps the last window when 'on_close_fail' opens another window
+        let ns = {}
+        function! ns.on_close_fail(winnr, member) abort
+          new bar
+        endfunction
+        let group = Group.new({ 'on_close_fail': ns.on_close_fail })
+        edit foo1
+        call group.add()
+        new foo2
+        call group.add()
+        call group.close()
+        sleep 50m
+        Assert Equals(winnr('$'), 2)
+        Assert NotEquals(bufwinnr('foo2'), -1)
+        Assert NotEquals(bufwinnr('bar'), -1)
+      End
+
+      It keeps the last accessed tabpage when tabpage has changed right after the close
+        if !has('patch-8.2.1401') && !has('nvim-0.5.0')
+          Assert Skip('the last accessed tabpage is not supported')
+        endif
+        tabnew | tabnew | tabfirst
+        new foo1
+        call group.add()
+        new foo2
+        call group.add({'keep': 1})
+        new foo3
+        call group.add()
+        close | tabnext 2 | tabnext 3
+        call WaitTabWindows(1, 1 + 1, 1000)
+        Assert Equals(tabpagewinnr(1, '$'), 1 + 1)
+        Assert Equals(tabpagenr(), 3)
+        tabnext #
+        Assert Equals(tabpagenr(), 2)
+      End
+
+      It calls 'on_close_fail' once when the group is closed again right after the close
+        let ns = { 'count': 0 }
+        function! ns.on_close_fail(winnr, member) abort closure
+          let ns.count += 1
+        endfunction
+        let group = Group.new({ 'on_close_fail': ns.on_close_fail })
+        edit foo1
+        call group.add()
+        new foo2
+        call group.add()
+        new foo3
+        call group.add()
+        close
+        if winnr('$') > 1
+          " Recent Vim has not closed the members yet
+          call group.close()
+        endif
+        sleep 50m
+        Assert Equals(winnr('$'), 1)
+        Assert Equals(ns.count, 1)
       End
 
       It does not close buffers when no member buffer has closed
@@ -75,3 +204,11 @@ Describe Vim.Buffer.Group
     End
   End
 End
+
+function! WaitTabWindows(tabnr, count, timeout) abort
+  let start = reltime()
+  let timeout = a:timeout / 1000
+  while tabpagewinnr(a:tabnr, '$') != a:count && reltimefloat(reltime(start)) <= timeout
+    sleep 10m
+  endwhile
+endfunction
