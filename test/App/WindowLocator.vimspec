@@ -1,0 +1,43 @@
+Describe App.WindowLocator
+  After all
+    silent %bwipeout!
+  End
+
+  Before
+    let WindowLocator = vital#vital#import('App.WindowLocator')
+    silent tabnew | silent tabonly | silent only
+    silent %bwipeout!
+  End
+
+  Describe .list()
+    It returns a list of the window when there is a single window
+      Assert Equals(WindowLocator.list(), [1])
+    End
+
+    It returns only the windows which satisfy the most conditions
+      vsplit
+      vsplit
+      2wincmd w
+      setlocal winfixwidth
+      Assert Equals(WindowLocator.list(), [1, 3])
+    End
+
+    It excludes Neovim floats even when the only split has a fixed width
+      if !exists('*nvim_open_win')
+        Assert Skip('floating windows in the window list require Neovim')
+      endif
+      setlocal winfixwidth
+      let float = nvim_open_win(nvim_create_buf(v:false, v:true), v:false, {
+            \ 'relative': 'editor',
+            \ 'row': 0, 'col': 0, 'width': 1, 'height': 1,
+            \})
+      try
+        Assert Equals(winnr('$'), 2, 'the float is required to be in the window list.')
+        Assert Equals(WindowLocator.list(), [winnr()])
+      finally
+        call nvim_win_close(float, v:true)
+        setlocal nowinfixwidth
+      endtry
+    End
+  End
+End
